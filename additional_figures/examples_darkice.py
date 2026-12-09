@@ -65,139 +65,6 @@ def getTif_1(glnr, y, folder_minscf):
     return(ds)
 
 
-def visual(gi_c3s, gls):
-    fig, ax = plt.subplots(3, 3, figsize=(10, 8))
-    fig2, ax2 = plt.subplots(3, 3, figsize=(10, 8), sharex=True, sharey=True)
-    # ax = ax.flatten()
-
-    for i, gl in enumerate(gls):
-        # rgb plots:
-        gdf = gi_c3s.loc[gi_c3s.GLACIER_NR==gl]
-        ds2022, ds2023, ds2024 = getTifs(gl, folder_minscf)
-        gdf = gdf.to_crs(ds2022.rio.crs)
-        bounds = gdf.total_bounds
-
-        rgb22 = ds2022.sel(band=[1, 2, 3])
-        rgb23 = ds2023.sel(band=[1, 2, 3])
-        rgb24 = ds2024.sel(band=[1, 2, 3])
-
-        alb22 = ds2022.sel(band=5)
-        alb23 = ds2023.sel(band=5)
-        alb24 = ds2024.sel(band=5)
-
-        gdf.boundary.plot(ax=ax[i, 0], color="grey", linewidth=1, linestyle='--',zorder=500)
-        gdf.boundary.plot(ax=ax[i, 1], color="grey", linewidth=1, linestyle='--',zorder=500)
-        gdf.boundary.plot(ax=ax[i, 2], color="grey", linewidth=1, linestyle='--',zorder=500)
-
-        rgb22.squeeze().plot.imshow(ax=ax[i, 0])
-        rgb23.squeeze().plot.imshow(ax=ax[i, 1])
-        rgb24.squeeze().plot.imshow(ax=ax[i, 2])
-
-
-        for j, alb in enumerate([alb22, alb23, alb24]):
-            # print(alb)
-            ax[i, j].contour(alb.x, alb.y, alb.values,
-            levels=[0.15],
-            colors='yellow',
-            linewidths=0.25,
-            zorder=600
-            )
-
-        for j, alb in enumerate([alb22, alb23, alb24]):
-            # print(alb)
-            ax[i, j].contour(alb.x, alb.y, alb.values,
-            levels=[0.4],
-            colors='tomato',
-            linewidths=0.4,
-            zorder=600
-            )
-
-
-
-        # hist plots:
-        for j, alb in enumerate([alb22, alb23, alb24]):
-            values = alb.values
-            alb_low = values[(values < 0.4) & ~np.isnan(values)]
-            alb_high = values[(values >= 0.4) & ~np.isnan(values)]
-            # bins = np.arange(0.05, 0.45, 0.05)
-            
-            alb = values[~np.isnan(values)]
-            bins = np.arange(0.05, 1.05, 0.05)
-            # Calculate histogram
-            counts, edges = np.histogram(alb, bins=bins)
-
-            ax2[i, j].stairs(100*counts/len(alb), edges, linewidth=1, color='k')
-        
-            shaded_counts_dark = np.where(edges[:-1] < 0.4, counts, 0)
-            shaded_counts_bright = np.where(edges[:-1] >= 0.4, counts, 0)
-            ax2[i, j].stairs(100*shaded_counts_dark/len(alb), edges, baseline=0, fill=True, color='grey', alpha=0.25)
-            ax2[i, j].stairs(100*shaded_counts_bright/len(alb), edges, baseline=0, fill=True, color='lightblue', alpha=0.25)
-            ax2[i, j].set_xlim(0.04, 0.81)
-            ax2[i, j].set_xticks(np.arange(0.1, 0.9, 0.1))
-
-            alb_median = np.median(alb)
-            alb_low_median = np.median(alb_low)
-            alb_high_median = np.median(alb_high)
-
-
-            ax2[i, j].annotate(
-                   f"Low: {alb_low_median:.2f}\n"
-                   f"High: {alb_high_median:.2f}\n"
-                   f"All: {alb_median:.2f}",
-                xy=(0.97, 0.95),
-                xycoords="axes fraction",
-                ha="right",
-                va="top",
-                fontsize=9,
-                bbox=dict(
-                facecolor="white",
-                alpha=0.7,
-                edgecolor="none",
-                boxstyle="round,pad=0.3"
-            )   
-            )   
-
-
-
-        for j, gl in enumerate(['Gepatsch', 'Forni', 'Adamello']):
-            ax2[j, i].set_title(gl+', '+str(2022+i))
-
-    ax[0, 0].add_artist(ScaleBar(dx=1, location="upper left"))
-    ax[1, 0].add_artist(ScaleBar(dx=1, location="upper left"))
-    ax[2, 0].add_artist(ScaleBar(dx=1, location="upper left"))
-
-
-    for j, gln in enumerate(['Gepatsch', 'Forni', 'Adamello']):
-        for jj, yr in enumerate([2022, 2023, 2024]):
-            ax[j, jj].set_title(gln+', '+str(yr))
-
-    for a in ax.flatten():
-        a.set_xlabel('')
-        a.set_ylabel('')
-        a.set_yticklabels('')
-        a.set_xticklabels('')
-
-    for a in ax2.flatten():
-        a.grid('both', linewidth=0.3, alpha=0.5)
-
-    ax2[1, 0].set_ylabel('% of valid pixels')
-    ax2[2, 1].set_xlabel('S2-derived albedo (bin width: 0.05)')
-
-
-    contour_legenddark = Line2D([0], [0],color="yellow",linewidth=1.5,label="0.15")
-    contour_legendsnow = Line2D([0], [0],color="tomato",linewidth=1.5,label="0.40")
-
-    ax[1, 1].legend(
-    handles=[contour_legenddark, contour_legendsnow],
-    loc="upper left",
-    # facecolor="black",
-    framealpha=0.6,
-    # labelcolor="white"
-    )
-
-    fig.savefig('figs/examples_gepatschforniadamello.png', dpi=200, bbox_inches='tight')
-    fig2.savefig('figs/examples_gepatschforniadamello_hists.png', dpi=200, bbox_inches='tight')
-
 
 
 def visual_allyears(gi_c3s, gl, nm):
@@ -211,7 +78,6 @@ def visual_allyears(gi_c3s, gl, nm):
         fig, ax = plt.subplots(3, 3, figsize=(10, 8))
         linewidths = 0.2
 
-
     fig2, ax2 = plt.subplots(3, 3, figsize=(10, 8), sharex=True, sharey=True)
     ax = ax.flatten()
     ax2 = ax2.flatten()
@@ -222,7 +88,6 @@ def visual_allyears(gi_c3s, gl, nm):
         # rgb plots:
         ds = getTif_1(gl, y, folder_minscf)
         gdf = gdf.to_crs(ds.rio.crs)
-        print(ds.rio.crs)
         bounds = gdf.total_bounds
 
         rgb = ds.sel(band=[1, 2, 3])
@@ -248,8 +113,7 @@ def visual_allyears(gi_c3s, gl, nm):
         values = alb.values
         alb_low = values[(values < 0.4) & ~np.isnan(values)]
         alb_high = values[(values >= 0.4) & ~np.isnan(values)]
-        # bins = np.arange(0.05, 0.45, 0.05)
-            
+
         alb = values[~np.isnan(values)]
         bins = np.arange(0.05, 1.05, 0.05)
         # Calculate histogram
@@ -287,8 +151,6 @@ def visual_allyears(gi_c3s, gl, nm):
                 )   
             )   
 
-
-
         ax2[i].set_title(nm+', '+str(y))
 
         ax[i].set_title(y)
@@ -298,8 +160,6 @@ def visual_allyears(gi_c3s, gl, nm):
         a.set_ylabel('')
 
     if gl == 1284:
-        # a.set_yticklabels('')
-        # # a.set_xticklabels('')
         for a in ax:
             a.set_xticks([616000, 618000, 620000])
             a.set_yticks([5.111e6, 5.113e6, 5.115e6])
@@ -307,9 +167,6 @@ def visual_allyears(gi_c3s, gl, nm):
             a.set_yticklabels('')
         for a in ax[:-3]:
             a.set_xticklabels('')
-
-        # gdf.boundary.plot(ax=a, color="grey", linewidth=1, zorder=500, linestyle='--', label='Outline '+ str(y_outline)+', '+str(y_area)+' km$^2$, Paul et al. 2020')
-    
 
     for a in ax2.flatten():
         a.grid('both', linewidth=0.3, alpha=0.5)
@@ -344,15 +201,150 @@ def visual_allyears(gi_c3s, gl, nm):
 
 
 
-
-# visual(gi_c3s, gls)
-# nms = ['Gepatsch', 'Aletsch', 'Adamello', 'Forni']
-# gls = [4384, 3073, 1284, 3036]
-
-nms = ['Adamello']
-gls = [1284]
+nms = ['Gepatsch', 'Aletsch', 'Adamello', 'Forni']
+gls = [4384, 3073, 1284, 3036]
 
 for gl, nm in zip(gls, nms):
     visual_allyears(gi_c3s, gl, nm)
+
+
+
+
+# old version, not used. Uncomment if needed:
+# def visual(gi_c3s, gls):
+#     fig, ax = plt.subplots(3, 3, figsize=(10, 8))
+#     fig2, ax2 = plt.subplots(3, 3, figsize=(10, 8), sharex=True, sharey=True)
+#     # ax = ax.flatten()
+
+#     for i, gl in enumerate(gls):
+#         # rgb plots:
+#         gdf = gi_c3s.loc[gi_c3s.GLACIER_NR==gl]
+#         ds2022, ds2023, ds2024 = getTifs(gl, folder_minscf)
+#         gdf = gdf.to_crs(ds2022.rio.crs)
+#         bounds = gdf.total_bounds
+
+#         rgb22 = ds2022.sel(band=[1, 2, 3])
+#         rgb23 = ds2023.sel(band=[1, 2, 3])
+#         rgb24 = ds2024.sel(band=[1, 2, 3])
+
+#         alb22 = ds2022.sel(band=5)
+#         alb23 = ds2023.sel(band=5)
+#         alb24 = ds2024.sel(band=5)
+
+#         gdf.boundary.plot(ax=ax[i, 0], color="grey", linewidth=1, linestyle='--',zorder=500)
+#         gdf.boundary.plot(ax=ax[i, 1], color="grey", linewidth=1, linestyle='--',zorder=500)
+#         gdf.boundary.plot(ax=ax[i, 2], color="grey", linewidth=1, linestyle='--',zorder=500)
+
+#         rgb22.squeeze().plot.imshow(ax=ax[i, 0])
+#         rgb23.squeeze().plot.imshow(ax=ax[i, 1])
+#         rgb24.squeeze().plot.imshow(ax=ax[i, 2])
+
+
+#         for j, alb in enumerate([alb22, alb23, alb24]):
+#             # print(alb)
+#             ax[i, j].contour(alb.x, alb.y, alb.values,
+#             levels=[0.15],
+#             colors='yellow',
+#             linewidths=0.25,
+#             zorder=600
+#             )
+
+#         for j, alb in enumerate([alb22, alb23, alb24]):
+#             # print(alb)
+#             ax[i, j].contour(alb.x, alb.y, alb.values,
+#             levels=[0.4],
+#             colors='tomato',
+#             linewidths=0.4,
+#             zorder=600
+#             )
+
+
+
+#         # hist plots:
+#         for j, alb in enumerate([alb22, alb23, alb24]):
+#             values = alb.values
+#             alb_low = values[(values < 0.4) & ~np.isnan(values)]
+#             alb_high = values[(values >= 0.4) & ~np.isnan(values)]
+#             # bins = np.arange(0.05, 0.45, 0.05)
+            
+#             alb = values[~np.isnan(values)]
+#             bins = np.arange(0.05, 1.05, 0.05)
+#             # Calculate histogram
+#             counts, edges = np.histogram(alb, bins=bins)
+
+#             ax2[i, j].stairs(100*counts/len(alb), edges, linewidth=1, color='k')
+        
+#             shaded_counts_dark = np.where(edges[:-1] < 0.4, counts, 0)
+#             shaded_counts_bright = np.where(edges[:-1] >= 0.4, counts, 0)
+#             ax2[i, j].stairs(100*shaded_counts_dark/len(alb), edges, baseline=0, fill=True, color='grey', alpha=0.25)
+#             ax2[i, j].stairs(100*shaded_counts_bright/len(alb), edges, baseline=0, fill=True, color='lightblue', alpha=0.25)
+#             ax2[i, j].set_xlim(0.04, 0.81)
+#             ax2[i, j].set_xticks(np.arange(0.1, 0.9, 0.1))
+
+#             alb_median = np.median(alb)
+#             alb_low_median = np.median(alb_low)
+#             alb_high_median = np.median(alb_high)
+
+
+#             ax2[i, j].annotate(
+#                    f"Low: {alb_low_median:.2f}\n"
+#                    f"High: {alb_high_median:.2f}\n"
+#                    f"All: {alb_median:.2f}",
+#                 xy=(0.97, 0.95),
+#                 xycoords="axes fraction",
+#                 ha="right",
+#                 va="top",
+#                 fontsize=9,
+#                 bbox=dict(
+#                 facecolor="white",
+#                 alpha=0.7,
+#                 edgecolor="none",
+#                 boxstyle="round,pad=0.3"
+#             )   
+#             )   
+
+
+
+#         for j, gl in enumerate(['Gepatsch', 'Forni', 'Adamello']):
+#             ax2[j, i].set_title(gl+', '+str(2022+i))
+
+#     ax[0, 0].add_artist(ScaleBar(dx=1, location="upper left"))
+#     ax[1, 0].add_artist(ScaleBar(dx=1, location="upper left"))
+#     ax[2, 0].add_artist(ScaleBar(dx=1, location="upper left"))
+
+
+#     for j, gln in enumerate(['Gepatsch', 'Forni', 'Adamello']):
+#         for jj, yr in enumerate([2022, 2023, 2024]):
+#             ax[j, jj].set_title(gln+', '+str(yr))
+
+#     for a in ax.flatten():
+#         a.set_xlabel('')
+#         a.set_ylabel('')
+#         a.set_yticklabels('')
+#         a.set_xticklabels('')
+
+#     for a in ax2.flatten():
+#         a.grid('both', linewidth=0.3, alpha=0.5)
+
+#     ax2[1, 0].set_ylabel('% of valid pixels')
+#     ax2[2, 1].set_xlabel('S2-derived albedo (bin width: 0.05)')
+
+
+#     contour_legenddark = Line2D([0], [0],color="yellow",linewidth=1.5,label="0.15")
+#     contour_legendsnow = Line2D([0], [0],color="tomato",linewidth=1.5,label="0.40")
+
+#     ax[1, 1].legend(
+#     handles=[contour_legenddark, contour_legendsnow],
+#     loc="upper left",
+#     # facecolor="black",
+#     framealpha=0.6,
+#     # labelcolor="white"
+#     )
+
+#     fig.savefig('figs/examples_gepatschforniadamello.png', dpi=200, bbox_inches='tight')
+#     fig2.savefig('figs/examples_gepatschforniadamello_hists.png', dpi=200, bbox_inches='tight')
+
+
+# visual(gi_c3s, gls)
 
 

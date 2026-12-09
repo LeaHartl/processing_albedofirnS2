@@ -11,3 +11,6 @@ data sources:
 - catchments: Vogt et al, 2008; deJager and Vogt, 2010
 https://joint-research-centre.ec.europa.eu/what-we-do/scientific-tools-and-databases/catchment-characterisation-and-modelling-ccm-0_en
 
+
+## examples_darkice.py 
+- makes example figures of recurring dark ice patches at Adamello (can be adapted for different glaciers)

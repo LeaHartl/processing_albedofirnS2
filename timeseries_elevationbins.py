@@ -7,7 +7,11 @@ from matplotlib.ticker import MultipleLocator, FixedLocator
 from matplotlib.lines import Line2D
 import xarray as xr
 
+# import shutil
 
+# print(shutil.disk_usage(".").free / 1e9, "GB free")
+
+# stop
 
 def interp_one_year(da):
     # interpolate for one year only
@@ -92,7 +96,25 @@ ds = xr.open_dataset('/Users/leahartl/Desktop/WSS/snowcover_glaciers/out_ts/OUT_
 valid_elev = ~ds["median_alb"].isnull().all(dim=("gl_id", "date"))
 ds = ds.sel(elev=valid_elev)
 print(ds)
+ds = ds.sel(date=ds.date.dt.month.isin([5, 6, 7, 8, 9, 10]))
 
+encoding = {
+    var: {
+        "zlib": True,
+        "complevel": 4,
+        "dtype": "float32"
+    }
+    for var in ds.data_vars
+}
+
+ds.to_netcdf(
+    'data/main_files/timeseries_elevationbands_new.nc',
+    engine="netcdf4",
+    encoding=encoding
+)
+
+ds.to_netcdf('data/main_files/timeseries_elevationbands_v2.nc')
+stop
 
 # mask outlier values above 4300 m (almost all are recurring terrain shadows at high elevation in
 # late summer due to lower sun angle. This affects only 10 glaciers but due to overall low area in
