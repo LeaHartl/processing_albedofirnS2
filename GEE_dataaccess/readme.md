@@ -11,8 +11,13 @@ These scripts contain examples showing how data was obtained from GEE. The S2 im
 - saves output as tabular data (.csv) to drive
 
 
+## export_mintifs.py
+- loop to create and dowload per glacier per year minimum composite images based on image IDs in the main file
+- similar loop to extract minimum snow cover images per year and glacier (image with highest dark pixel ratio)
+
+
 ## helpers_S2.py
-- loaded in timeseries_S2_all.py and albedoelevation_timeseries.py, contains some helper functions
+- loaded in the above scripts, contains some helper functions
 
 
 
